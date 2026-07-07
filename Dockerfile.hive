@@ -1,0 +1,48 @@
+FROM ubuntu:22.04
+
+# Avoid interactive prompts during apt-get
+ENV DEBIAN_FRONTEND=noninteractive
+
+# Install Java 8 (Hadoop/Hive compatibility standard) and utilities
+RUN apt-get update && apt-get install -y \
+    openjdk-8-jdk \
+    wget \
+    tar \
+    bash \
+    && rm -rf /var/lib/apt/lists/*
+
+# Dynamically link the architecture-specific Java 8 installation to a common path
+RUN ln -s /usr/lib/jvm/java-8-openjdk-* /usr/lib/jvm/java-8-openjdk
+ENV JAVA_HOME=/usr/lib/jvm/java-8-openjdk
+
+# Download and install Hadoop 3.1.4 (Most stable release for Hive 3 internally)
+RUN cd /opt && \
+    wget -q https://archive.apache.org/dist/hadoop/common/hadoop-3.1.4/hadoop-3.1.4.tar.gz && \
+    tar -xzf hadoop-3.1.4.tar.gz && \
+    rm hadoop-3.1.4.tar.gz && \
+    ln -s hadoop-3.1.4 hadoop
+
+# Download and install Apache Hive 3.1.3
+RUN cd /opt && \
+    wget -q https://archive.apache.org/dist/hive/hive-3.1.3/apache-hive-3.1.3-bin.tar.gz && \
+    tar -xzf apache-hive-3.1.3-bin.tar.gz && \
+    rm apache-hive-3.1.3-bin.tar.gz && \
+    ln -s apache-hive-3.1.3-bin hive
+
+# Resolve Guava version mismatch between Hadoop and Hive
+RUN rm /opt/hive/lib/guava-19.0.jar && \
+    cp /opt/hadoop/share/hadoop/hdfs/lib/guava-27.0-jre.jar /opt/hive/lib/
+
+# Set Environment Variables
+ENV HADOOP_HOME=/opt/hadoop
+ENV HIVE_HOME=/opt/hive
+ENV PATH=$PATH:$HADOOP_HOME/bin:$HIVE_HOME/bin
+
+# Initialize Hive Metastore (Derby backend is fine for local pipeline testing)
+# We initialize it inside the /tmp directory so the metastore db is safely persisted
+RUN cd /tmp && schematool -dbType derby -initSchema
+
+WORKDIR /project
+
+# Keep container alive silently to receive docker exec commands
+CMD ["tail", "-f", "/dev/null"]

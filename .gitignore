@@ -1,0 +1,23 @@
+# Hadoop / Hive
+hadoop-3.3.6/
+hadoop-3.4.3/
+apache-hive-3.1.3-bin/
+metastore_db/
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs
+*.log
+
+# Archives
+*.zip
+*.tar.gz
+
+# Build files
+build/
+target/
+
+# OS files
+.DS_Store
